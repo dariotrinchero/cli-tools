@@ -40,6 +40,9 @@ of these tools more convenient and intuitive for whatever highly-specific applic
   one per line, which is fine to edit by hand
 * `wikly.py` - interactive terminal reader for the past week of news from Wikipedia's
   'current events' portal
+* `zotfzf.sh` - fuzzy-find a paper in Zotero's storage (`~/Documents/Zotero/storage`) with `fzf`
+  and open it in the default viewer, without launching Zotero itself; meant to be bound to a
+  keyboard shortcut, reopening itself in a full-screen terminal when not run from one
 
 ### Running the Scripts
 
@@ -75,6 +78,8 @@ the script, and list their key bindings on screen.
   subscribing; subscriptions can still be read and managed without these
 * `wikly.py` uses `xdg-open` (or `open` on macOS) to open links, and `wl-copy`, `xclip`, `xsel` or
   `pbcopy` to copy headlines to clipboard; news can still be read without these
+* `zotfzf.sh` requires command line tool [fzf](https://github.com/junegunn/fzf), and uses
+  `gnome-terminal` and `xdg-open`, so is Linux only
 
 ## Contributing
 
