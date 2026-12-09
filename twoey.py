@@ -44,7 +44,7 @@ from urllib.request import HTTPSHandler, Request, build_opener
 
 #---- config ---------------------------------------------------------------------------------------
 
-APP_NAME = "Twoey"
+APP_NAME = "Twoey 👄 "
 VERSION  = "0.1.0"
 
 URLS_FILE  = "~/.twoey-urls"             # the subscriptions; a symlink (into dotfiles, say) is fine

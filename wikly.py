@@ -41,7 +41,7 @@ from urllib.request import HTTPSHandler, Request, build_opener
 
 #---- config ---------------------------------------------------------------------------------------
 
-APP_NAME = "Wikly"
+APP_NAME = "Wikly ⏳ "
 VERSION  = "1.0.0"
 
 DAYS       = 7         # days of news to load, ending today
