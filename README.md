@@ -26,11 +26,13 @@ of these tools more convenient and intuitive for whatever highly-specific applic
   a .html file, with options to retrieve URL from clipboard, and to use (sanitised) webpage title
   for shortcut name
 * `pdftools.py` - extract, interleave or rotate pages of PDFs, or find and replace text in a PDF
+* `pomo.py` - terminal pomodoro timer with a big countdown, short and long breaks, and desktop
+  notifications via `notify-send`; also works as a one-off countdown (e.g. `pomo.py 10m`)
 * `pwned.py` - query
   [HaveIBeenPwned](https://haveibeenpwned.com/API/v2#SearchingPwnedPasswordsByRange) API to check
   whether a given password has been leaked in a data breach
 * `repos.sh` - output summary of status of a number of git repos, all assumed to reside in
-  `~/git-repos`
+  `~/Projects`
 * `scan-music.py` - scan `~/Music` for files that deviate from `[artist] - [title] - [album].mp3`
   naming convention
 * `twoey.py` - interactive terminal reader for YouTube subscriptions, fetched from each channel's

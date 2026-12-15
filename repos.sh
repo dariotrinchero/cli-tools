@@ -6,7 +6,7 @@ track="branch '%(refname:short)' %(color:bold)%(upstream:track,nobracket)%(color
 format="%(if)%(upstream:track)%(then)$prefix $track%(end)"
 
 # loop over repos
-cd ~/git-repos
+cd ~/Projects
 for dir in */; do
 	cd "$dir"
 
