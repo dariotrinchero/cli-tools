@@ -7,6 +7,9 @@
   pomo.py 10m              one-off countdown (also 90s, 1h30m, 7 = minutes)
 
 keys: space pause/resume · s skip · r restart · +/- one minute · q quit
+
+If PyGObject + AppIndicator3 are installed (GNOME also needs the AppIndicator
+extension), the countdown also shows in the top bar, with a small menu.
 """
 import argparse
 import contextlib
@@ -19,8 +22,17 @@ import signal
 import subprocess
 import sys
 import termios
+import threading
 import time
 import tty
+
+try:  # optional top-bar indicator
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("AppIndicator3", "0.1")
+    from gi.repository import AppIndicator3, GLib, Gtk
+except (ImportError, ValueError):
+    AppIndicator3 = None
 
 FONT = {
     "0": ["###", "#.#", "#.#", "#.#", "###"],
@@ -35,13 +47,46 @@ FONT = {
     "9": ["###", "#.#", "###", "..#", "###"],
     ":": [".", "#", ".", "#", "."],
 }
-PHASES = {  # label, ANSI colour
-    "focus": ("FOCUS", "31"),
-    "short": ("SHORT BREAK", "32"),
-    "long": ("LONG BREAK", "34"),
-    "timer": ("TIMER", "33"),
+PHASES = {  # label, ANSI colour, tray emoji
+    "focus": ("FOCUS", "31", "🍅"),
+    "short": ("SHORT BREAK", "32", "☕"),
+    "long": ("LONG BREAK", "34", "🌴"),
+    "timer": ("TIMER", "33", "🍅"),
 }
 HINT = "space pause · s skip · r restart · +/- 1 min · q quit"
+
+
+class Tray:
+    """'🍅 12:34' in the top bar via AppIndicator; a no-op if that isn't available."""
+    indicator = keys = label = None
+
+    def start(self):
+        if AppIndicator3 is None or not Gtk.init_check()[0]:
+            return
+        self.keys, send = os.pipe()  # menu clicks reach read_key() as key presses
+        menu = Gtk.Menu()
+        for text, key in (("Start / pause", " "), ("Skip", "s"), ("Quit", "q")):
+            item = Gtk.MenuItem(label=text)
+            item.connect("activate", lambda _, k=key: os.write(send, k.encode()))
+            menu.append(item)
+        menu.show_all()
+        # no icon shows a '…' placeholder; GNOME draws images this wide at their real size
+        icon = os.path.join(GLib.get_user_runtime_dir(), "pomo-blank.svg")
+        with contextlib.suppress(OSError), open(icon, "w") as f:
+            f.write('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1"/>')
+        self.indicator = AppIndicator3.Indicator.new(
+            "pomo", icon, AppIndicator3.IndicatorCategory.APPLICATION_STATUS)
+        self.indicator.set_menu(menu)
+        self.indicator.set_status(AppIndicator3.IndicatorStatus.ACTIVE)
+        threading.Thread(target=Gtk.main, daemon=True).start()
+
+    def set(self, label):
+        if self.indicator and label != self.label:  # only touch GTK once a second
+            self.label = label
+            GLib.idle_add(self.indicator.set_label, label, "")
+
+
+tray = Tray()
 
 
 def fmt(secs):
@@ -61,8 +106,9 @@ def big(text, scale):
 
 def draw(kind, remaining, total, info, status):
     cols, rows = shutil.get_terminal_size()
-    label, color = PHASES[kind]
+    label, color, emoji = PHASES[kind]
     t = fmt(remaining)
+    tray.set(f"{emoji} {t}" + (" ⏸" if status else ""))
     style = ("2;" if status else "1;") + color  # dim while paused
     digits = [t]
     for scale in (4, 3, 2, 1):  # biggest digits that fit
@@ -89,9 +135,11 @@ def draw(kind, remaining, total, info, status):
 
 
 def read_key(timeout):
-    if not select.select([sys.stdin], [], [], timeout)[0]:
+    fds = [sys.stdin.fileno()] + ([tray.keys] if tray.keys is not None else [])
+    ready = select.select(fds, [], [], timeout)[0]
+    if not ready:
         return ""
-    data = os.read(sys.stdin.fileno(), 64).decode(errors="ignore")
+    data = os.read(ready[0], 64).decode(errors="ignore")
     return "" if data.startswith("\x1b") else data[:1].lower()  # ignore arrow keys etc.
 
 
@@ -183,6 +231,7 @@ def main():
     if min(args.work, args.short, args.long) <= 0:
         p.error("durations must be positive")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # restore the terminal on kill
+    tray.start()
 
     minutes = {"focus": args.work, "short": args.short, "long": args.long}
     cycle = args.breaks + 1  # focus sessions per long break
